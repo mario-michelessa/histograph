@@ -9,13 +9,13 @@ export type Facet = keyof typeof FACETS;
 export type Term = { facet: Facet | 'edition'; id: number; exclude?: boolean };
 export type Clause = Term[];
 export type Range = [number, number];
-export type Mode = 'points' | 'count' | 'share' | 'map';
+export type Mode = 'points' | 'count' | 'share' | 'map' | 'atlas';
 export type Bin = { start: number; end: number };
 export type Metadata = {
   version: number; rows: number; dated: number; approximate: number; minYear: number; maxYear: number;
   yearOffsets: number[]; labels: Record<Facet | 'edition', string[]>; regionParents: number[];
 };
-export type Request = { id: number; grouping: Facet; clauses: Clause[]; range: Range; selectionVersion: number };
+export type Request = { id: number; grouping: Facet; clauses: Clause[]; range: Range; selectionVersion: number; linkedOnly:boolean };
 export type Summary = {
   id: number; key: string; bins: Bin[]; first: number; last: number; includeUndated: boolean;
   counts: Uint32Array; undated: Uint32Array; totals: Uint32Array; codes?: Uint16Array;

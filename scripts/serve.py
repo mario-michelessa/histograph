@@ -95,6 +95,26 @@ class Handler(SimpleHTTPRequestHandler):
                 self.get_file(DATA / 'points.bin.gz', 'application/octet-stream', 'gzip')
             elif url.path == '/dataset/point-ids.bin':
                 self.get_file(DATA / 'point-ids.bin.gz', 'application/octet-stream', 'gzip')
+            elif url.path in ('/dataset/atlas.bin', '/dataset/roles.bin', '/dataset/graph-only.bin'):
+                self.get_file(DATA / (Path(url.path).name + '.gz'), 'application/octet-stream', 'gzip')
+            elif url.path == '/dataset/roles.json':
+                self.get_file(DATA / 'roles.json', 'application/json')
+            elif re.fullmatch(r'/dataset/neighbors/[0-9]+\.bin', url.path):
+                self.get_file(DATA / 'neighbors' / (Path(url.path).name + '.gz'), 'application/octet-stream', 'gzip')
+            elif url.path == '/api/search':
+                term = parse_qs(url.query)['q'][0].strip()[:100]
+                if len(term) < 2:
+                    raise ValueError()
+                with closing(sqlite3.connect((DATA / 'people.sqlite').as_uri() + '?mode=ro', uri=True)) as db:
+                    rows = db.execute("""SELECT rowid,name,birth FROM people
+                        WHERE instr(lower(name), lower(?)) > 0
+                        ORDER BY length(name), name LIMIT 12""", (term,)).fetchall()
+                body = json.dumps(rows).encode()
+                self.send_response(200)
+                self.send_header('Content-Type','application/json')
+                self.send_header('Content-Length',str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
             elif url.path == '/dataset/locations.bin':
                 self.get_file(DATA / 'locations.bin.gz', 'application/octet-stream', 'gzip')
             elif url.path == '/api/person':

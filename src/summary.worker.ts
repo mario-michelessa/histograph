@@ -6,6 +6,7 @@ let meta: Metadata;
 let key = '';
 let codes: Uint16Array;
 let selected: Uint8Array | null = null;
+let linked: Uint8Array;
 
 function value(facet: Facet, offset: number) {
   switch (facet) {
@@ -28,7 +29,7 @@ function matches(term: Term, offset: number) {
 
 function summarize(request: Request): Summary {
   const { id, grouping, clauses, range } = request;
-  const nextKey = JSON.stringify([grouping, clauses, request.selectionVersion]);
+  const nextKey = JSON.stringify([grouping, clauses, request.selectionVersion, request.linkedOnly]);
   const changed = key !== nextKey;
   if (changed) {
     key = nextKey;
@@ -36,6 +37,7 @@ function summarize(request: Request): Summary {
     for (let i = 0; i < codes.length; i++) {
       const offset = i * 4;
       let passes = selected === null || selected[i] !== 0;
+      if(request.linkedOnly && !linked[i]) passes=false;
       for (const clause of clauses) {
         if (!passes) break;
         const matched = clause.some(term => matches(term, offset));
@@ -76,6 +78,19 @@ self.onmessage = ({ data: message }: MessageEvent) => {
   if (message.type === 'init') {
     data = new Uint32Array(message.points);
     meta = message.meta;
+    return;
+  }
+  if (message.type === 'field') {
+    const {name,buffer}=message;
+    const offsets:Record<string,number>={region:2,occupation:3,edition:4,country:8,polity:10,gender:12,reach:14};
+    const bytes=new Uint8Array(buffer),dest=new Uint8Array(data.buffer);
+    const width=bytes.length/meta.rows;
+    for(let i=0;i<meta.rows;i++)for(let j=0;j<width;j++)
+      dest[16*i+offsets[name]+j]=bytes[i*width+j];
+    return;
+  }
+  if (message.type === 'linked') {
+    linked=message.mask;
     return;
   }
   if (message.type === 'selection') {

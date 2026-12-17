@@ -1,0 +1,4 @@
+docs/dataset/** binary
+docs/assets/*.woff2 binary
+docs/assets/*.js -text
+docs/assets/*.css -text

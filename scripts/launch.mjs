@@ -21,11 +21,5 @@ function stop(code, message) {
 process.on('SIGINT', () => stop(0));
 process.on('SIGTERM', () => stop(0));
 
-if (mode === 'prepare') {
-  run(python, [...args, 'scripts/prepare.py', ...process.argv.slice(3)]);
-} else if (mode === 'dev') {
-  run(python, [...args, 'scripts/serve.py', '--port', '4174']);
-  run(process.execPath, ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1']);
-} else {
-  run(python, [...args, 'scripts/serve.py', ...process.argv.slice(3)]);
-}
+const script = mode === 'static' ? 'static_data.py' : 'prepare.py';
+run(python, [...args, 'scripts/' + script, ...process.argv.slice(3)]);
